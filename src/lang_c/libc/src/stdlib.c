@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define ABS_LONG_MIN 2147483648UL
 
@@ -35,23 +36,39 @@ unsigned int bump_pointer = &__heap_base;
 __attribute__((import_module("owi"), import_name("malloc_zero_is_null"))) int
 owi_malloc_zero_is_null(void);
 
+/* Each block is preceded by a header holding its size, for realloc.
+   TODO: let owi allocate and track blocks instead (the unimplemented
+   owi.alloc/owi.dealloc imports): realloc would need no header, and owi could
+   report out-of-bounds accesses, use-after-free and double free. */
+typedef unsigned int __attribute__((aligned(1))) block_size_t;
+#define BLOCK_HEADER sizeof(block_size_t)
+
+static size_t block_size(void *ptr) { return ((block_size_t *)ptr)[-1]; }
+
 void *malloc(size_t size) {
+  size_t requested = size;
   if (size == 0) {
     if (owi_malloc_zero_is_null()) {
       return NULL;
     }
     size = 1;
   }
-  unsigned int start = bump_pointer;
+  // The block must fit in the 32-bit address space.
+  if (bump_pointer > (unsigned int)-1 - BLOCK_HEADER) {
+    return NULL;
+  }
+  unsigned int start = bump_pointer + BLOCK_HEADER;
   unsigned int closest_pow2 =
       1 << (sizeof(size_t) * 8 - (__builtin_clz(size) + 1));
   unsigned int align = (closest_pow2 <= 16) ? closest_pow2 : 16;
-  unsigned int off_align = bump_pointer % align;
+  unsigned int off_align = start % align;
 
   if (off_align != 0) {
+    if (align - off_align > (unsigned int)-1 - start) {
+      return NULL;
+    }
     start += (align - off_align);
   }
-  // The block must fit in the 32-bit address space.
   if (size > (unsigned int)-1 - start) {
     return NULL;
   }
@@ -66,6 +83,7 @@ void *malloc(size_t size) {
     }
   }
   bump_pointer = end;
+  ((block_size_t *)start)[-1] = requested;
   return (void *)start;
 }
 
@@ -74,10 +92,6 @@ void *malloc(size_t size) {
 void free(void *ptr) {}
 
 void *realloc(void *ptr, size_t size) {
-  // TODO: fix this, it should also do something like:
-  //     memcpy(new_ptr, ptr, old_size < size ? old_size : size);
-  // but I don't have the old size anymore for now...
-
   if (ptr == NULL) {
     return malloc(size);
   }
@@ -92,6 +106,8 @@ void *realloc(void *ptr, size_t size) {
     return NULL;
   }
 
+  size_t old_size = block_size(ptr);
+  memcpy(new_ptr, ptr, old_size < size ? old_size : size);
   free(ptr);
   return new_ptr;
 }
