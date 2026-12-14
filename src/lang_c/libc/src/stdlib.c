@@ -37,8 +37,9 @@ __attribute__((weak)) int __owi_malloc_zero_is_null(void) { return 0; }
 
 void *malloc(size_t size) {
   if (size == 0) {
-    if (__owi_malloc_zero_is_null())
+    if (__owi_malloc_zero_is_null()) {
       return NULL;
+    }
     size = 1;
   }
   unsigned int start = bump_pointer;
@@ -51,16 +52,18 @@ void *malloc(size_t size) {
     start += (align - off_align);
   }
   // The block must fit in the 32-bit address space.
-  if (size > (unsigned int)-1 - start)
+  if (size > (unsigned int)-1 - start) {
     return NULL;
+  }
   unsigned int end = start + size;
   // Grow the memory when the block goes past its end.
   unsigned long long mem_end =
       (unsigned long long)__builtin_wasm_memory_size(0) * 65536;
   if (end > mem_end) {
     unsigned int pages = (unsigned int)((end - mem_end + 65535) / 65536);
-    if (__builtin_wasm_memory_grow(0, pages) == (size_t)-1)
+    if (__builtin_wasm_memory_grow(0, pages) == (size_t)-1) {
       return NULL;
+    }
   }
   bump_pointer = end;
   return (void *)start;
@@ -75,8 +78,9 @@ void *realloc(void *ptr, size_t size) {
   //     memcpy(new_ptr, ptr, old_size < size ? old_size : size);
   // but I don't have the old size anymore for now...
 
-  if (ptr == NULL)
+  if (ptr == NULL) {
     return malloc(size);
+  }
 
   if (size == 0) {
     free(ptr);
@@ -84,8 +88,9 @@ void *realloc(void *ptr, size_t size) {
   }
 
   void *new_ptr = malloc(size);
-  if (new_ptr == NULL)
+  if (new_ptr == NULL) {
     return NULL;
+  }
 
   free(ptr);
   return new_ptr;
@@ -97,8 +102,9 @@ void *alloca(size_t size) { return malloc(size); }
    and fresh Wasm memory is zero. */
 void *calloc(size_t nmemb, size_t size) {
   size_t total;
-  if (__builtin_mul_overflow(nmemb, size, &total))
+  if (__builtin_mul_overflow(nmemb, size, &total)) {
     return NULL;
+  }
   return malloc(total);
 }
 
