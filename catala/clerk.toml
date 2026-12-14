@@ -1,0 +1,12 @@
+[project]
+include_dirs = ["tests/france", "tests/smic", "tests/smic_bug"]
+
+[[target]]
+name = "smic"
+modules = ["Smic"]
+backends = ["c"]
+
+[[target]]
+name = "smic_bug"
+modules = ["Smic_bug"]
+backends = ["c"]
