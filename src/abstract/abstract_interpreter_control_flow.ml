@@ -183,7 +183,7 @@ let widen widening_id state_a state_b =
   let abs_state = { state.abs_state with ctx } in
   ({ state with abs_state }, included)
 
-let exec_extern_func ({ stack; _ } : Abstract_state.t)
+let exec_extern_func ~env ({ stack; _ } : Abstract_state.t)
   (f : Abstract_extern.Func.t) =
   Log.debug (fun m -> m "executing extern func");
   let open Abstract_extern.Func in
@@ -217,9 +217,9 @@ let exec_extern_func ({ stack; _ } : Abstract_state.t)
     Stack.t -> (f, r) Abstract_extern.Func.atype -> f -> r =
    fun stack ty f ->
     match ty with
-    | Mem (_memid, _args) ->
-      (* TODO: Handle correctly *)
-      assert false
+    | Mem (memid, args) ->
+      let mem = Env.Abstract.get_memory ~env memid in
+      apply stack args (f mem)
     | Arg (arg, args) ->
       let v, stack = pop_arg stack arg in
       apply stack args (f v)
@@ -379,7 +379,7 @@ module DenotFixpoint (S : module type of Abstract_interpreter_simple) = struct
         let res = eval_func state call_idx func instr in
         (res, JumpMap.empty)
       | Extern func ->
-        let stack = exec_extern_func abs_state func in
+        let stack = exec_extern_func ~env abs_state func in
         let res, jts =
           match Abstract_monad.run stack abs_state with
           | None -> (None, JumpMap.empty)
@@ -645,7 +645,7 @@ let exec_vfunc_from_outside ~env ~ctx ~stack
       | Some state -> Ok state.abs_state
       | None -> Fmt.error_msg "failed" )
     | Extern f -> (
-      let stack = exec_extern_func abs_state f in
+      let stack = exec_extern_func ~env abs_state f in
       match Abstract_monad.run stack abs_state with
       | None -> Fmt.error_msg "failed"
       | Some (stack, abs_state) ->
