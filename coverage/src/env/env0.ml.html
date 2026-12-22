@@ -1241,25 +1241,25 @@ let get_global ~env id =
   | None -&gt; assert false
 
 let set_global ~env id value =
-  <span data-count="2639">m</span>atch Allocator.find_opt id env.globals with
-  | <span data-count="2639">S</span>ome { typ; _ } -&gt;
+  <span data-count="2561">m</span>atch Allocator.find_opt id env.globals with
+  | <span data-count="2561">S</span>ome { typ; _ } -&gt;
     let global = { value; typ } in
     let globals = Allocator.add_manual id global env.globals in
-    <span data-count="2639">{</span> env with globals }
+    <span data-count="2561">{</span> env with globals }
   | None -&gt; assert false
 
 let get_memory ~env id =
-  <span data-count="1245743">m</span>atch Allocator.find_opt id env.memories with
-  | <span data-count="1245746">S</span>ome m -&gt; m
+  <span data-count="1245621">m</span>atch Allocator.find_opt id env.memories with
+  | <span data-count="1245621">S</span>ome m -&gt; m
   | None -&gt; assert false
 
 let set_memory ~env id memory =
-  <span data-count="618162">l</span>et memories = Allocator.add_manual id memory env.memories in
-  <span data-count="618162">{</span> env with memories }
+  <span data-count="618138">l</span>et memories = Allocator.add_manual id memory env.memories in
+  <span data-count="618135">{</span> env with memories }
 
 let get_table ~env id =
-  <span data-count="808637">m</span>atch Allocator.find_opt id env.tables with
-  | <span data-count="808637">S</span>ome m -&gt; m
+  <span data-count="808630">m</span>atch Allocator.find_opt id env.tables with
+  | <span data-count="808630">S</span>ome m -&gt; m
   | None -&gt; assert false
 
 let set_table ~env id table =
@@ -1286,14 +1286,14 @@ let set_data ~env id data =
   <span data-count="717">{</span> env with datas }
 
 let get_func ~env id =
-  <span data-count="11177746">m</span>atch Allocator.find_opt id env.functions with
-  | <span data-count="11177745">S</span>ome v -&gt; v
+  <span data-count="11168518">m</span>atch Allocator.find_opt id env.functions with
+  | <span data-count="11168518">S</span>ome v -&gt; v
   | None -&gt; assert false
 
 let get_tag ~env id =
   <span data-count="93">m</span>atch Allocator.find_opt id env.tags with <span data-count="93">S</span>ome v -&gt; v | None -&gt; assert false
 
-let get_types ~env = <span data-count="12766886">e</span>nv.types
+let get_types ~env = <span data-count="12757664">e</span>nv.types
 
 let get_type_groups ~env = <span data-count="1602364">e</span>nv.type_groups
 
